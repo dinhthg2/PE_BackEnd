@@ -18,7 +18,7 @@ if (string.IsNullOrEmpty(databaseUrl))
 
 // Add services
 builder.Services.AddControllers();
-builder.Services.AddSingleton(new PostRepository(databaseUrl));
+builder.Services.AddSingleton(new MovieRepository(databaseUrl));
 builder.Services.AddCors(options =>
 {
     options.AddDefaultPolicy(policy =>

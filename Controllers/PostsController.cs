@@ -5,13 +5,13 @@ using PostsApi.Repositories;
 namespace PostsApi.Controllers;
 
 [ApiController]
-[Route("posts")]
-public class PostsController : ControllerBase
+[Route("movies")]
+public class MoviesController : ControllerBase
 {
-    private readonly PostRepository _repo;
+    private readonly MovieRepository _repo;
     private readonly IWebHostEnvironment _env;
 
-    public PostsController(PostRepository repo, IWebHostEnvironment env)
+    public MoviesController(MovieRepository repo, IWebHostEnvironment env)
     {
         _repo = repo;
         _env = env;
@@ -20,29 +20,30 @@ public class PostsController : ControllerBase
     [HttpGet]
     public async Task<IActionResult> GetAll()
     {
-        var posts = await _repo.GetAllAsync();
-        return Ok(posts);
+        var movies = await _repo.GetAllAsync();
+        return Ok(movies);
     }
 
     [HttpGet("{id}")]
     public async Task<IActionResult> GetById(int id)
     {
-        var post = await _repo.GetByIdAsync(id);
-        if (post == null) return NotFound(new { error = "Not found" });
-        return Ok(post);
+        var movie = await _repo.GetByIdAsync(id);
+        if (movie == null) return NotFound(new { error = "Not found" });
+        return Ok(movie);
     }
 
     [HttpPost]
-    public async Task<IActionResult> Create([FromForm] string? name, [FromForm] string? description, [FromForm] string? imageUrl, IFormFile? imageFile)
+    public async Task<IActionResult> Create([FromForm] string? title, [FromForm] string? genre, [FromForm] int? rating, [FromForm] string? posterUrl, IFormFile? imageFile)
     {
-        if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(description))
-            return BadRequest(new { error = "name and description required" });
+        if (string.IsNullOrWhiteSpace(title))
+            return BadRequest(new { error = "title is required" });
 
-        var dto = new CreatePostDto
+        var dto = new CreateMovieDto
         {
-            Name = name,
-            Description = description,
-            ImageUrl = imageUrl
+            Title = title,
+            Genre = genre ?? "",
+            Rating = rating,
+            PosterUrl = posterUrl
         };
 
         // Handle file upload if present
@@ -62,21 +63,22 @@ public class PostsController : ControllerBase
             // Build absolute URL so FE at :3000 can load from BE :5000
             var scheme = Request.Scheme;
             var host = Request.Host.HasValue ? Request.Host.Value : "localhost:5000";
-            dto.ImageUrl = $"{scheme}://{host}/uploads/{fileName}";
+            dto.PosterUrl = $"{scheme}://{host}/uploads/{fileName}";
         }
 
-        var post = await _repo.CreateAsync(dto);
-        return CreatedAtAction(nameof(GetById), new { id = post.Id }, post);
+        var movie = await _repo.CreateAsync(dto);
+        return CreatedAtAction(nameof(GetById), new { id = movie.Id }, movie);
     }
 
     [HttpPut("{id}")]
-    public async Task<IActionResult> Update(int id, [FromForm] string? name, [FromForm] string? description, [FromForm] string? imageUrl, IFormFile? imageFile)
+    public async Task<IActionResult> Update(int id, [FromForm] string? title, [FromForm] string? genre, [FromForm] int? rating, [FromForm] string? posterUrl, IFormFile? imageFile)
     {
-        var dto = new UpdatePostDto
+        var dto = new UpdateMovieDto
         {
-            Name = name,
-            Description = description,
-            ImageUrl = imageUrl
+            Title = title,
+            Genre = genre,
+            Rating = rating,
+            PosterUrl = posterUrl
         };
 
         // Handle file upload if present
@@ -96,12 +98,12 @@ public class PostsController : ControllerBase
             // Build absolute URL so FE at :3000 can load from BE :5000
             var scheme = Request.Scheme;
             var host = Request.Host.HasValue ? Request.Host.Value : "localhost:5000";
-            dto.ImageUrl = $"{scheme}://{host}/uploads/{fileName}";
+            dto.PosterUrl = $"{scheme}://{host}/uploads/{fileName}";
         }
 
-        var post = await _repo.UpdateAsync(id, dto);
-        if (post == null) return NotFound(new { error = "Not found" });
-        return Ok(post);
+        var movie = await _repo.UpdateAsync(id, dto);
+        if (movie == null) return NotFound(new { error = "Not found" });
+        return Ok(movie);
     }
 
     [HttpDelete("{id}")]

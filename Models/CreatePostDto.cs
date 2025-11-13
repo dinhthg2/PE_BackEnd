@@ -1,8 +1,9 @@
 namespace PostsApi.Models;
 
-public class CreatePostDto
+public class CreateMovieDto
 {
-    public string Name { get; set; } = string.Empty;
-    public string Description { get; set; } = string.Empty;
-    public string? ImageUrl { get; set; }
+    public string Title { get; set; } = string.Empty;
+    public string Genre { get; set; } = string.Empty;
+    public int? Rating { get; set; }
+    public string? PosterUrl { get; set; }
 }

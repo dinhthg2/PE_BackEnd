@@ -4,78 +4,81 @@ using PostsApi.Models;
 
 namespace PostsApi.Repositories;
 
-public class PostRepository
+public class MovieRepository
 {
     private readonly string _connectionString;
 
-    public PostRepository(string connectionString)
+    public MovieRepository(string connectionString)
     {
         _connectionString = connectionString;
     }
 
     private NpgsqlConnection GetConnection() => new NpgsqlConnection(_connectionString);
 
-    public async Task<IEnumerable<Post>> GetAllAsync()
+    public async Task<IEnumerable<Movie>> GetAllAsync()
     {
         using var conn = GetConnection();
-        var posts = await conn.QueryAsync<dynamic>("SELECT id, name, description, image_url as ImageUrl, created_at as CreatedAt, updated_at as UpdatedAt FROM posts ORDER BY id DESC");
-        return posts.Select(p => new Post
+        var movies = await conn.QueryAsync<dynamic>("SELECT id, name, description, image_url as ImageUrl, created_at as CreatedAt, updated_at as UpdatedAt FROM posts ORDER BY id DESC");
+        return movies.Select(m => new Movie
         {
-            Id = p.id,
-            Name = p.name,
-            Description = p.description,
-            ImageUrl = p.imageurl,
-            CreatedAt = p.createdat,
-            UpdatedAt = p.updatedat
+            Id = m.id,
+            Title = m.name,
+            Genre = m.description,
+            Rating = null, // Frontend only
+            PosterUrl = m.imageurl,
+            CreatedAt = m.createdat,
+            UpdatedAt = m.updatedat
         });
     }
 
-    public async Task<Post?> GetByIdAsync(int id)
+    public async Task<Movie?> GetByIdAsync(int id)
     {
         using var conn = GetConnection();
-        var post = await conn.QueryFirstOrDefaultAsync<dynamic>("SELECT id, name, description, image_url as ImageUrl, created_at as CreatedAt, updated_at as UpdatedAt FROM posts WHERE id = @Id", new { Id = id });
-        if (post == null) return null;
-        return new Post
+        var movie = await conn.QueryFirstOrDefaultAsync<dynamic>("SELECT id, name, description, image_url as ImageUrl, created_at as CreatedAt, updated_at as UpdatedAt FROM posts WHERE id = @Id", new { Id = id });
+        if (movie == null) return null;
+        return new Movie
         {
-            Id = post.id,
-            Name = post.name,
-            Description = post.description,
-            ImageUrl = post.imageurl,
-            CreatedAt = post.createdat,
-            UpdatedAt = post.updatedat
+            Id = movie.id,
+            Title = movie.name,
+            Genre = movie.description,
+            Rating = null, // Frontend only
+            PosterUrl = movie.imageurl,
+            CreatedAt = movie.createdat,
+            UpdatedAt = movie.updatedat
         };
     }
 
-    public async Task<Post> CreateAsync(CreatePostDto dto)
+    public async Task<Movie> CreateAsync(CreateMovieDto dto)
     {
         using var conn = GetConnection();
         var sql = @"INSERT INTO posts (name, description, image_url) 
-                    VALUES (@Name, @Description, @ImageUrl) 
+                    VALUES (@Title, @Genre, @PosterUrl) 
                     RETURNING id, name, description, image_url as ImageUrl, created_at as CreatedAt, updated_at as UpdatedAt";
-        var post = await conn.QuerySingleAsync<dynamic>(sql, dto);
-        return new Post
+        var movie = await conn.QuerySingleAsync<dynamic>(sql, dto);
+        return new Movie
         {
-            Id = post.id,
-            Name = post.name,
-            Description = post.description,
-            ImageUrl = post.imageurl,
-            CreatedAt = post.createdat,
-            UpdatedAt = post.updatedat
+            Id = movie.id,
+            Title = movie.name,
+            Genre = movie.description,
+            Rating = dto.Rating, // Pass through but don't save
+            PosterUrl = movie.imageurl,
+            CreatedAt = movie.createdat,
+            UpdatedAt = movie.updatedat
         };
     }
 
-    public async Task<Post?> UpdateAsync(int id, UpdatePostDto dto)
+    public async Task<Movie?> UpdateAsync(int id, UpdateMovieDto dto)
     {
         using var conn = GetConnection();
         
-        // Get existing post
+        // Get existing movie
         var existing = await GetByIdAsync(id);
         if (existing == null) return null;
 
         var sql = @"UPDATE posts 
-                    SET name = @Name, 
-                        description = @Description, 
-                        image_url = @ImageUrl, 
+                    SET name = @Title, 
+                        description = @Genre, 
+                        image_url = @PosterUrl, 
                         updated_at = now() 
                     WHERE id = @Id 
                     RETURNING id, name, description, image_url as ImageUrl, created_at as CreatedAt, updated_at as UpdatedAt";
@@ -83,20 +86,21 @@ public class PostRepository
         var updated = new
         {
             Id = id,
-            Name = dto.Name ?? existing.Name,
-            Description = dto.Description ?? existing.Description,
-            ImageUrl = dto.ImageUrl ?? existing.ImageUrl
+            Title = dto.Title ?? existing.Title,
+            Genre = dto.Genre ?? existing.Genre,
+            PosterUrl = dto.PosterUrl ?? existing.PosterUrl
         };
 
-        var post = await conn.QuerySingleAsync<dynamic>(sql, updated);
-        return new Post
+        var movie = await conn.QuerySingleAsync<dynamic>(sql, updated);
+        return new Movie
         {
-            Id = post.id,
-            Name = post.name,
-            Description = post.description,
-            ImageUrl = post.imageurl,
-            CreatedAt = post.createdat,
-            UpdatedAt = post.updatedat
+            Id = movie.id,
+            Title = movie.name,
+            Genre = movie.description,
+            Rating = dto.Rating, // Pass through but don't save
+            PosterUrl = movie.imageurl,
+            CreatedAt = movie.createdat,
+            UpdatedAt = movie.updatedat
         };
     }
 
